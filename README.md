@@ -6,8 +6,8 @@ An independent music and desktop studio for Windows 11 x64. This private preview
 
 1. Get **Bars-Neo-Setup.exe** from [private releases](https://github.com/ak01a/Bars-Neo/releases). Compare its SHA-256 digest with the release notes. The preview is unsigned.
 2. Install for your Windows account and open **Bars Neo** from Start. The portable BarsNeo.exe is an alternative for testing.
-3. Play music and choose **+ Add** on a Studio card. Click the preview for placement, opacity and any mode-specific controls. The gallery uses sample motion on silence. Desktop visualizations use loopback from your default multimedia output.
-4. Open Settings to change the screen, frame rate, sensitivity, color palette or wallpaper fill. Enable Dynamic Island separately. Hover to peek, click to pin, and use the down arrow to close.
+3. Play music and turn on the switch on a Studio card. Click the preview for placement, opacity and any mode-specific controls. The gallery uses sample motion on silence. Desktop visualizations use loopback from your default multimedia output.
+4. Open Settings to change the screen, frame rate, sensitivity, color palette or wallpaper fill. Enable Dynamic Island separately. Hover to peek, click to pin, and use the down arrow to close. Scroll over the open island or use its right-hand dots to change pages. Configure opening, closing and page animations in Dynamic Island. Drag along the seek bar and release to seek, or press Escape during a drag to cancel. Arrow keys step five seconds when the seek bar has focus. The player must support seeking.
 5. Close the studio to keep widgets running. Double-click the tray icon to return. To update, exit through the tray and run the new installer. To remove, use Windows Settings → Apps → Installed apps. Profiles are retained.
 
 ## Library

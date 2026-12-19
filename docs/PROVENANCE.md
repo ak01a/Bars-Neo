@@ -10,7 +10,7 @@ Bars Neo was authored with Codex for ak01a in a fresh repository. The functional
 | Canvas.cs | WPF geometry, visualizations and information rendering |
 | Data.cs | XML profiles, LRC parser, Windows media session, system metrics and optional weather |
 | Desktop.cs | Explorer desktop hosting, click-through fallback and render scheduling |
-| Studio.cs, Island.cs, Entry.cs | WPF controls, gallery, island, lifecycle and test entry point |
+| Studio.cs, Island.cs, IslandView.cs, Controls.cs, Entry.cs | WPF controls, gallery, island, lifecycle and test entry point |
 | packaging/Icon.cs and Setup.cs | Locally generated four-stroke icon and separate per-user installer |
 | build.ps1 and tests | Build, verification and reference comparison scripts |
 
@@ -27,3 +27,5 @@ Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://
 Audio is processed in memory. Preferences, notes, file paths and coordinates are stored locally as plain XML under %LOCALAPPDATA%/BarsNeo. Avoid sensitive notes. Lyrics come from user-supplied local files. Users must have rights to the material they load. There is no packaged music, artwork or lyric database. No telemetry or update server is implemented.
 
 For future commits record any new source, asset, provider or dependency here. Include its origin, version, license, required notices, and whether it ships in an installer. Review distribution rights before public or commercial release.
+
+Alpha 2 adds WPF-drawn transport icons, fallback record artwork, slider and switch controls, and navigation symbols rendered with the installed Segoe MDL2 Assets font. No font or icon pack is redistributed.

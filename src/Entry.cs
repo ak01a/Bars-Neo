@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+[assembly:System.Reflection.AssemblyVersion("0.1.1.0")]
 namespace Neo
 {
 partial class Studio
@@ -12,6 +13,7 @@ partial class Studio
     {
         try
         {
+            Rail.Check();
             var a = new Audio();
             a.TestTone();
             if (a.Bands.Max() < .6)
@@ -40,6 +42,10 @@ partial class Studio
                                                             (Music.Title == "" ? "idle" : "active") + " " +
                                                             Music.AudioError + Environment.NewLine);
             pill.CheckPages();
+            await System.Threading.Tasks.Task.Delay(350);
+            pill.CheckCollapsed();
+            File.AppendAllText(path + "/results.txt",
+                               "Seek rail, cancellation and island collapse passed." + Environment.NewLine);
             Hide();
             await System.Threading.Tasks.Task.Delay(3200);
             File.AppendAllText(path + "/results.txt",

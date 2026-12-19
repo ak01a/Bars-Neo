@@ -27,3 +27,9 @@ python tests/compare.py path/to/app.asar path/to/Bars path/to/Bars-2
 ```
 
 Only aggregate counts are printed. The scan excludes dependency directories, compiled binaries, external assets and archive entries outside the packed data. It cannot detect all short, edited or translated passages, prove independent authorship, resolve brand ownership or establish legal clearance.
+
+## Alpha 2 · 0.1.1
+
+The isolated installation test passed, including the 24 editor render checks and an island collapse assertion. The rail checks cover bounds, midpoint, cancellation, and one commit per completed scrub using a local callback. They do not send a seek command to the real player. A second test rebuilt the first alpha from d08ea3a, installed it under the test identity, saved a test profile, then upgraded to Alpha 2. The app loaded the previous profile and note and used the default matching close motion. The test installation was removed.
+
+The updated source comparison checked 12 Neo files against the same three references. No exact file matches or matching 40-token windows were detected. The original limitations still apply.

@@ -53,16 +53,25 @@ static class Ui
     }
     public static TextBox Field(string value)
     {
-        return new TextBox { Text = value,
-                             Background = Tile,
-                             Foreground = White,
-                             CaretBrush = White,
-                             FontSize = 14,
-                             BorderThickness = new Thickness(0),
-                             Padding = new Thickness(10, 8, 10, 8),
-                             MinWidth = 155,
-                             VerticalContentAlignment = VerticalAlignment.Center,
-                             Margin = new Thickness(0, 3, 6, 3) };
+        var field = new TextBox { Text = value,
+                                  Background = Tile,
+                                  Foreground = White,
+                                  CaretBrush = White,
+                                  FontSize = 14,
+                                  BorderThickness = new Thickness(0),
+                                  Padding = new Thickness(10, 8, 10, 8),
+                                  MinWidth = 155,
+                                  VerticalContentAlignment = VerticalAlignment.Center,
+                                  Margin = new Thickness(0, 3, 6, 3) };
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(9));
+        border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+
+        var view = new FrameworkElementFactory(typeof(ScrollViewer), "PART_ContentHost");
+        view.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        border.AppendChild(view);
+        field.Template = new ControlTemplate(typeof(TextBox)) { VisualTree = border };
+        return field;
     }
     public static DockPanel Row(UIElement left, UIElement right)
     {
@@ -143,6 +152,7 @@ partial class Studio : Window
         body = new StackPanel { Margin = new Thickness(26, 22, 24, 32) };
         scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                                     HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Trim.Scroll(scroll);
         layout.Children.Add(scroll);
         save.Interval = TimeSpan.FromMilliseconds(420);
         save.Tick += (a, b) =>
@@ -251,6 +261,20 @@ partial class Studio : Window
         foreach (var item in new[] { "Studio", "Dynamic Island", "Profiles", "Settings" })
         {
             var button = Ui.Btn(item, () => Navigate(item), section == item);
+            var iconName =
+                new[] { "Studio", "Dynamic Island", "Profiles", "Settings" }.ToList().IndexOf(item);
+            var symbol = Ui.Label(new[] { "\uECA5", "\uE7F4", "\uE77B", "\uE713" }[iconName], 16,
+                                  section == item ? Ui.Back : Ui.Dim);
+            symbol.FontFamily = new FontFamily("Segoe MDL2 Assets");
+            symbol.Width = 29;
+            var original = (TextBlock)button.Content;
+            button.Content = null;
+            var entry = Ui.Flow(symbol, original);
+            entry.Width = 129;
+            button.Content = entry;
+            System.Windows.Automation.AutomationProperties.SetName(button, item);
+            if (section != item)
+                button.Background = Brushes.Transparent;
             button.Height = 42;
             button.Margin = new Thickness(0, 3, 7, 3);
             nav.Children.Add(button);
@@ -303,7 +327,7 @@ partial class Studio : Window
         previews.Add(preview);
         var hero = new Grid();
         hero.Children.Add(preview);
-        var caption = Ui.Label("  AURORA    /    PREVIEW", 10, Ui.Accent, true);
+        var caption = Ui.Label("  AURORA    /    SAMPLE WHEN IDLE", 10, Ui.Accent, true);
         caption.VerticalAlignment = VerticalAlignment.Top;
         hero.Children.Add(caption);
         var pane =
@@ -323,7 +347,7 @@ partial class Studio : Window
         search.ToolTip = "Filter by name";
         search.Width = 160;
         body.Children.Add(Ui.Row(tabs, Ui.Flow(Ui.Label("Find   ", 13, Ui.Dim), search)));
-        Hint("Select a preview to customize it. Silent visualizer previews use sample motion.");
+        Hint("Select a card to customize it. Use its switch to show it on your desktop.");
         var cards = new UniformGrid { Columns = 3 };
         body.Children.Add(cards);
         cards.SizeChanged += (o, e) => cards.Columns = Math.Max(2, (int)(cards.ActualWidth / 228));
@@ -342,14 +366,13 @@ partial class Studio : Window
                 previews.Add(art);
                 var stack = new StackPanel();
                 stack.Children.Add(art);
-                var button = Ui.Btn(l.On ? "On" : "+ Add",
-                                    () =>
-                                    {
-                                        l.On = !l.On;
-                                        Apply();
-                                        Page();
-                                    },
-                                    l.On);
+                var button = Trim.Switch(id, l.On,
+                                         () =>
+                                         {
+                                             l.On = !l.On;
+                                             Apply();
+                                             Page();
+                                         });
                 var row = Ui.Row(Ui.Label(id, 14, Ui.White, true), button);
                 row.Margin = new Thickness(9, 0, 0, 1);
                 stack.Children.Add(row);
@@ -381,14 +404,14 @@ partial class Studio : Window
         var number = Ui.Label(value.ToString("0") + unit, 13, Ui.Accent, true);
         number.Width = 78;
         number.TextAlignment = TextAlignment.Right;
-        var slider = new Slider { Minimum = min,
-                                  Maximum = max,
-                                  Value = value,
-                                  Width = 248,
-                                  VerticalAlignment = VerticalAlignment.Center,
-                                  IsMoveToPointEnabled = true,
-                                  IsSnapToTickEnabled = true,
-                                  TickFrequency = 1 };
+        var slider = new Rail(label) { Minimum = min,
+                                       Maximum = max,
+                                       Value = value,
+                                       Width = 285,
+                                       VerticalAlignment = VerticalAlignment.Center,
+                                       IsMoveToPointEnabled = true,
+                                       IsSnapToTickEnabled = true,
+                                       TickFrequency = 1 };
         slider.ValueChanged += (o, e) =>
         {
             fn(slider.Value);
@@ -402,14 +425,17 @@ partial class Studio : Window
     }
     void Toggle(string title, bool on, Action<bool> act)
     {
-        body.Children.Add(Ui.Row(Ui.Label(title), Ui.Btn(on ? "  On  " : "  Off  ",
-                                                         () =>
-                                                         {
-                                                             act(!on);
-                                                             Apply();
-                                                             Page();
-                                                         },
-                                                         on)));
+        var toggle = Trim.Switch(title, on,
+                                 () =>
+                                 {
+                                     act(!on);
+                                     Apply();
+                                     Page();
+                                 });
+        var row = Ui.Row(Ui.Label(title), toggle);
+        row.Margin = new Thickness(2, 5, 4, 5);
+        body.Children.Add(
+            new Border { Child = row, BorderBrush = Ui.Tile, BorderThickness = new Thickness(0, 0, 0, 1) });
     }
     void Pick(string label, string[] list, int current, Action<int> act)
     {

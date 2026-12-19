@@ -62,7 +62,8 @@ public class Scene
     public bool Wallpaper = false, Island = false, Clock = true, Hover = true, Hidden = false, Album = true,
                 Calendar = true, Tools = false, WeatherPage = false, LyricPage = true, Top = true,
                 Progress = true, ShowSeconds = false;
-    public int Display, Motion, IslandColor;
+    public int Display, Motion, IslandColor, PageMotion;
+    public int CloseMotion = -1;
     public bool Shelf, Alerts, Battery, CompactLyrics;
     public List<string> Files = new List<string>();
     public DateTime TimerEnd, LastDrink = DateTime.Now;
