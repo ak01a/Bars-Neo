@@ -167,7 +167,8 @@ sealed class Rail : Slider
             return;
         c.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, ActualHeight));
         double x = 8 + (w - 16) * (Value - Minimum) / Math.Max(.0001, Maximum - Minimum);
-        c.DrawRoundedRectangle(Art.Ink("#36414D"), null, new Rect(8, y - 2, w - 16, 4), 2, 2);
+        c.DrawRoundedRectangle(Skin.Mix(Ui.Current.Rule, Ui.Dim, .23), null, new Rect(8, y - 2, w - 16, 4), 2,
+                               2);
         c.DrawRoundedRectangle(IsEnabled ? Tint : Ui.Dim, null, new Rect(8, y - 2, x - 8, 4), 2, 2);
         if (IsEnabled)
         {
@@ -177,7 +178,7 @@ sealed class Rail : Slider
                 c.DrawEllipse(Tint, null, new Point(x, y), 9, 9);
                 c.Pop();
             }
-            c.DrawEllipse(Ui.White, new Pen(Tint, 1.4), new Point(x, y), Scrubbing ? 6 : 5,
+            c.DrawEllipse(Brushes.White, new Pen(Tint, 1.4), new Point(x, y), Scrubbing ? 6 : 5,
                           Scrubbing ? 6 : 5);
         }
     }
@@ -191,10 +192,10 @@ static class Trim
         b.Padding = new Thickness(3);
         b.Margin = new Thickness(0);
         AutomationProperties.SetName(b, title + (value ? ", on" : ", off"));
-        var thumb = new Ellipse { Height = 16, Width = 16, Fill = value ? Ui.Back : Ui.White,
+        var thumb = new Ellipse { Height = 16, Width = 16, Fill = value ? Ui.Current.OnKey : Brushes.White,
                                   HorizontalAlignment =
                                       value ? HorizontalAlignment.Right : HorizontalAlignment.Left };
-        var track = Ui.Box(thumb, value ? Ui.Accent : Art.Ink("#414D5A"), 3, 11);
+        var track = Ui.Box(thumb, value ? Ui.Accent : Skin.Mix(Ui.Current.Rule, Ui.Dim, .53), 3, 11);
         track.Width = 40;
         track.Height = 22;
         b.Content = track;
@@ -235,7 +236,7 @@ static class Trim
  <Track.DecreaseRepeatButton><RepeatButton Command='ScrollBar.PageUpCommand' Opacity='0' Focusable='False'/></Track.DecreaseRepeatButton>
  <Track.Thumb><Thumb MinHeight='24'><Thumb.Template><ControlTemplate TargetType='Thumb'><Border Background='#465261' CornerRadius='3' Margin='2,3'/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
  <Track.IncreaseRepeatButton><RepeatButton Command='ScrollBar.PageDownCommand' Opacity='0' Focusable='False'/></Track.IncreaseRepeatButton>
- </Track></Grid></ControlTemplate>");
+ </Track></Grid></ControlTemplate>".Replace("#465261", Skin.Mix(Ui.Current.Side, Ui.Dim, .48).ToString()));
         style.Setters.Add(new Setter(Control.TemplateProperty, template));
         viewer.Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] = style;
     }

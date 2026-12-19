@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-[assembly:System.Reflection.AssemblyVersion("0.1.1.0")]
+[assembly:System.Reflection.AssemblyVersion("0.2.0.0")]
 namespace Neo
 {
 partial class Studio
@@ -25,6 +25,11 @@ partial class Studio
             Lib.Save();
             if (Library.Load().Current.Label != "Test")
                 throw new Exception("Preferences");
+            VerifyThemes();
+            File.AppendAllText(
+                path + "/results.txt",
+                "Verified nine theme layouts, palette validation and per-profile persistence." +
+                    Environment.NewLine);
             await System.Threading.Tasks.Task.Delay(1600);
             Capture(path, "studio");
             File.AppendAllText(path + "/results.txt",
@@ -83,6 +88,46 @@ partial class Studio
             File.WriteAllText(path + "/failed.txt", e.ToString());
             Environment.Exit(1);
         }
+    }
+    void VerifyThemes()
+    {
+        var look = S.Theme;
+        var palette = S.Palette;
+        var colors = S.CustomColors;
+        var link = S.LinkIsland;
+        var previous = Lib.Scenes[0].Theme;
+        if (Skin.Find("Ice").Name != "Glacier" || Skin.Find("Paper").Name != "Minimalist")
+            throw new Exception("Legacy look");
+        if (Skin.Valid("bad") || Skin.Valid("#12345G") || !Skin.Valid("#abcdef"))
+            throw new Exception("Hex validation");
+        Navigate("Themes");
+        foreach (var skin in Skin.All)
+        {
+            Choose(skin);
+            UpdateLayout();
+            if (Ui.Current.Id != skin.Id || skin.Spectrum.Length != 3 || Ui.White == Ui.Back)
+                throw new Exception("Theme failed " + skin.Id);
+            var bmp = new RenderTargetBitmap(720, 540, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render(body);
+        }
+        S.Palette = "Custom";
+        S.CustomColors = "#123456 #BEEFCA #000000";
+        S.MatchIsland = false;
+        Choose(Skin.Find("Rose"));
+        UpdateLayout();
+        Lib.Save();
+        var saved = Library.Load();
+        if (saved.Current.Theme != "Rose" || saved.Current.MatchIsland || saved.Scenes[0].Theme != previous ||
+            Skin.Hex(Skin.Wave(saved.Current)[1]) != "#BEEFCA")
+            throw new Exception("Theme persistence");
+        S.CustomColors = colors;
+        S.Palette = palette;
+        S.LinkIsland = link;
+        S.Theme = look;
+        PaintStudio();
+        Apply();
+        Navigate("Studio");
+        Lib.Save();
     }
     void Capture(string path, string name)
     {

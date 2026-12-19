@@ -63,6 +63,19 @@ public class Scene
                 Calendar = true, Tools = false, WeatherPage = false, LyricPage = true, Top = true,
                 Progress = true, ShowSeconds = false;
     public int Display, Motion, IslandColor, PageMotion;
+    public string Palette = "";
+    public string CustomColors = "";
+    public bool? LinkIsland;
+    [XmlIgnore]
+    public bool MatchIsland
+    {
+        get {
+            return LinkIsland ?? (IslandColor == 0);
+        }
+        set {
+            LinkIsland = value;
+        }
+    }
     public int CloseMotion = -1;
     public bool Shelf, Alerts, Battery, CompactLyrics;
     public List<string> Files = new List<string>();

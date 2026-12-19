@@ -123,8 +123,7 @@ partial class Studio
             wall.Width = 1;
             wall.Height = 1;
             if (S.Wallpaper && S.Layers.Any(l => l.On && Art.Modes.Contains(l.Name)))
-                surface.Background =
-                    new LinearGradientBrush(Color.FromRgb(16, 28, 42), Color.FromRgb(10, 13, 21), 60);
+                surface.Background = Ui.Current.Wash;
             foreach (var l in S.Layers.Where(l => l.On).OrderBy(l => Art.Modes.Contains(l.Name) ? 0 : 1))
             {
                 var art = new Art(S, l, Sound, Music, false);
@@ -201,10 +200,14 @@ partial class Studio
             status.Text = fallback ? "Desktop fallback" : Sound.Status;
             if (pill != null)
                 pill.Update();
+            RefreshShowcase();
         }
         bool visible = OnScreen && previews.Any(x => Art.Modes.Contains(x.Layer.Name));
         Sound.Needed = visible || live.Any(x => Art.Modes.Contains(x.Layer.Name));
-        timer.Interval = TimeSpan.FromMilliseconds(Sound.Needed ? 1000 / S.Tempo : S.Island ? 80 : 350);
+        timer.Interval = TimeSpan.FromMilliseconds(Sound.Needed                   ? 1000 / S.Tempo
+                                                   : OnScreen && heroWave != null ? 50
+                                                   : S.Island                     ? 80
+                                                                                  : 350);
         if (OnScreen && Art.Time.ElapsedMilliseconds - last >= 65)
         {
             last = Art.Time.ElapsedMilliseconds;
@@ -221,6 +224,7 @@ partial class Studio
                 a.InvalidateVisual();
         if (pill != null)
             pill.Pulse();
+        DrawShowcase();
     }
 }
 }

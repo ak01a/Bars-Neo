@@ -7,8 +7,18 @@ An independent music and desktop studio for Windows 11 x64. This private preview
 1. Get **Bars-Neo-Setup.exe** from [private releases](https://github.com/ak01a/Bars-Neo/releases). Compare its SHA-256 digest with the release notes. The preview is unsigned.
 2. Install for your Windows account and open **Bars Neo** from Start. The portable BarsNeo.exe is an alternative for testing.
 3. Play music and turn on the switch on a Studio card. Click the preview for placement, opacity and any mode-specific controls. The gallery uses sample motion on silence. Desktop visualizations use loopback from your default multimedia output.
-4. Open Settings to change the screen, frame rate, sensitivity, color palette or wallpaper fill. Enable Dynamic Island separately. Hover to peek, click to pin, and use the down arrow to close. Scroll over the open island or use its right-hand dots to change pages. Configure opening, closing and page animations in Dynamic Island. Drag along the seek bar and release to seek, or press Escape during a drag to cancel. Arrow keys step five seconds when the seek bar has focus. The player must support seeking.
+4. Open **Themes** for appearance. Open Settings for the display, frame rate, sensitivity and wallpaper fill. Enable Dynamic Island separately. Hover to peek, click to pin, and use the down arrow to close. Scroll over the open island or use its right-hand dots to change pages. Configure opening, closing and page animations in Dynamic Island. Drag along the seek bar and release to seek, or press Escape during a drag to cancel. Arrow keys step five seconds when the seek bar has focus. The player must support seeking.
 5. Close the studio to keep widgets running. Double-click the tray icon to return. To update, exit through the tray and run the new installer. To remove, use Windows Settings → Apps → Installed apps. Profiles are retained.
+
+## Appearance
+
+The Themes tab offers Mint, Iris, Ember, Glacier, Minimalist, Dusk, Linen, Rose and Cloud. The first six are dark. The last three are light. Change profiles to restore a different theme and layout. Existing Ice and Paper profiles now display as Glacier and Minimalist.
+
+Under **Themes → Visualizer colors**, switch off **Follow the studio theme** to pin a different preset or create your own gradient. Pick three swatches or enter six-digit hex values such as `#56A5E6`. Select **Use colors** to save the gradient for this profile. Custom colors are applied as entered, so pick contrasting colors for your wallpaper.
+
+The island follows the studio colors by default. Switch off **Match studio colors** to choose a Graphite, Ocean or Plum finish. Legacy Ocean and Plum settings stay selected after upgrading. The finish adapts to the light or dark studio background.
+
+Studio shows the current player above the gallery. With no player active, the play and pause button controls only the motion preview. Search filters the gallery. Press Escape in the search field to clear it.
 
 ## Library
 

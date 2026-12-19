@@ -29,3 +29,5 @@ Audio is processed in memory. Preferences, notes, file paths and coordinates are
 For future commits record any new source, asset, provider or dependency here. Include its origin, version, license, required notices, and whether it ships in an installer. Review distribution rights before public or commercial release.
 
 Alpha 2 adds WPF-drawn transport icons, fallback record artwork, slider and switch controls, and navigation symbols rendered with the installed Segoe MDL2 Assets font. No font or icon pack is redistributed.
+
+Alpha 3 adds original WPF theme definitions, procedural ribbon previews, profile cards and color controls in Themes.cs and Showcase.cs. Custom colors are stored in the existing per-profile settings file. The optional picker uses the Windows Forms color dialog. No new external dependency or network service was added.

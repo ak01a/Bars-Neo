@@ -12,12 +12,6 @@ class Art : FrameworkElement
                                               "Fireflies", "Horizon", "Meters", "Ribbon",  "Bloom" };
     public static readonly string[] Info = { "Clock",  "Lyrics",  "Now playing", "Calendar",  "Weather",
                                              "System", "Storage", "Notes",       "Track text" };
-    public static readonly string[] Themes = { "Mint", "Ember", "Iris", "Ice", "Paper" };
-    public static readonly string[][] Colors = { new[] { "#73E4C4", "#F1F8AC", "#55A7C3" },
-                                                 new[] { "#FF906E", "#FFE5A8", "#D35278" },
-                                                 new[] { "#BBA0FF", "#FFA1D3", "#7088FF" },
-                                                 new[] { "#71BDF9", "#BBFCFC", "#5370E2" },
-                                                 new[] { "#FAF9F5", "#C2C2C6", "#83868C" } };
     static readonly System.Collections.Generic.Dictionary<string, Brush> cache =
         new System.Collections.Generic.Dictionary<string, Brush>();
     public static Brush Ink(string hex)
@@ -29,10 +23,6 @@ class Art : FrameworkElement
         b.Freeze();
         cache[hex] = b;
         return b;
-    }
-    public static Brush Accent(Scene s)
-    {
-        return Ink(Colors[Math.Max(0, Array.IndexOf(Themes, s.Theme))][0]);
     }
     public readonly Layer Layer;
     readonly Scene scene;
@@ -47,6 +37,22 @@ class Art : FrameworkElement
         data = f;
         demo = preview;
         ClipToBounds = true;
+        var palette = Modes.Contains(l.Name) ? Skin.Wave(s) : Skin.Find(s.Theme).Spectrum;
+        blue = palette[0];
+        mint = palette[1];
+        peach = palette[2];
+        gradient = Skin.Blend(mint, peach, 15);
+        if (l.Name == "Spectrum" || l.Name == "Mirror" || l.Name == "Tiles")
+        {
+            int count = l.Variant == 1 ? 28 : l.Variant == 2 ? 88 : 54;
+            tones = new Brush[count];
+            barPens = new Pen[count];
+            for (int i = 0; i < count; i++)
+            {
+                double amount = i * 2.0 / (count - 1);
+                tones[i] = amount < 1 ? Skin.Mix(blue, mint, amount) : Skin.Mix(mint, peach, amount - 1);
+            }
+        }
         IsHitTestVisible = false;
     }
     const double tau = 2 * Math.PI;
@@ -65,6 +71,8 @@ class Art : FrameworkElement
                               (.6 + .4 * Math.Cos(x * .07 + t));
         return Math.Min(1, value * Layer.Strength / 100);
     }
+    Brush[] tones;
+    Pen[] barPens;
     Pen stroke;
     void Line(Brush b, double width, double x, double y, double endX, double endY)
     {
@@ -104,11 +112,6 @@ class Art : FrameworkElement
         t = Time.Elapsed.TotalSeconds * Layer.Speed / 100;
         bins = audio.Bands;
         quiet = demo && bins.Max() < .02;
-        var palette = Colors[Math.Max(0, Array.IndexOf(Themes, scene.Theme))];
-        mint = Ink(palette[0]);
-        peach = Ink(palette[1]);
-        blue = Ink(palette[2]);
-        gradient = new LinearGradientBrush(((SolidColorBrush)mint).Color, ((SolidColorBrush)peach).Color, 15);
         g.PushOpacity(Layer.Opacity / 100);
         int mode = Array.IndexOf(Modes, Layer.Name), v = Layer.Variant;
         double kick = Level(3);
@@ -116,12 +119,12 @@ class Art : FrameworkElement
             Words(v);
         else if (mode <= 2)
         {
-            int n = v == 1 ? 28 : v == 2 ? 88 : 54;
+            int n = tones.Length;
             double step = w * .89 / n;
             for (int i = 0; i < n; i++)
             {
                 double a = Level(i * 64 / n), x = w * .055 + step * (i + .5), y = h * (.04 + .72 * a);
-                var col = i > n * .73 ? peach : i > n * .22 ? mint : blue;
+                var col = tones[i];
                 if (mode == 2)
                 {
                     for (int j = 0; j < 1 + a * 12; j++)
@@ -132,7 +135,14 @@ class Art : FrameworkElement
                 else
                 {
                     double foot = mode == 0 ? h * .86 : cy + y * .5;
-                    Line(col, step * .61, x, foot, x, foot - y);
+                    if (barPens[i] == null || barPens[i].Thickness != step * .61)
+                    {
+                        var pen = new Pen(col, step * .61) { StartLineCap = PenLineCap.Round,
+                                                             EndLineCap = PenLineCap.Round };
+                        pen.Freeze();
+                        barPens[i] = pen;
+                    }
+                    g.DrawLine(barPens[i], new Point(x, foot), new Point(x, foot - y));
                 }
             }
         }
@@ -188,7 +198,7 @@ class Art : FrameworkElement
         {
             double sun = r * (.43 + kick * .16);
             Dot(gradient, cx, h * .42, sun);
-            g.DrawRectangle(Ink("#101925"), null, new Rect(0, h * .42, w, h * .58));
+            g.DrawRectangle(Ui.Back, null, new Rect(0, h * .42, w, h * .58));
             for (int i = -10; i <= 10; i++)
                 Line(blue, .7, cx + i * w * .014, h * .42, cx + i * w * .075, h);
             for (int i = 0; i < 15; i++)
@@ -263,7 +273,7 @@ class Art : FrameworkElement
     {
         var now = DateTime.Now;
         double x = w / 2, y = h / 2, unit = Math.Min(w / 3, h);
-        var white = Brushes.White;
+        var white = Ui.White;
         switch (Layer.Name)
         {
         case "Clock":
@@ -284,7 +294,7 @@ class Art : FrameworkElement
                 double dx = w * (.2 + (idx % 7) * .1), dy = h * (.35 + .11 * (idx / 7));
                 if (i == now.Day)
                     Dot(mint, dx, dy, h * .055);
-                Text(i.ToString(), dx, dy, h * .07, i == now.Day ? Brushes.Black : white, true);
+                Text(i.ToString(), dx, dy, h * .07, i == now.Day ? Ui.Current.OnKey : white, true);
             }
             break;
         case "Lyrics":

@@ -12,6 +12,7 @@ namespace Neo
 {
 static class Ui
 {
+    public static Skin Current = Skin.All[0];
     public static Brush Back = Art.Ink("#0D1118"), Panel = Art.Ink("#161D27"), Tile = Art.Ink("#202937"),
                         Dim = Art.Ink("#A1AFBF"), White = Art.Ink("#F4F6FA"), Accent = Art.Ink("#73E4C4");
     public static TextBlock Label(string text, double size = 14, Brush color = null, bool bold = false)
@@ -30,7 +31,7 @@ static class Ui
     }
     public static Button Btn(string text, Action go, bool lit = false)
     {
-        var b = new Button { Content = Label(text, 13, lit ? Back : White, true),
+        var b = new Button { Content = Label(text, 13, lit ? Current.OnKey : White, true),
                              Background = lit ? Accent : Tile,
                              Cursor = Cursors.Hand,
                              Padding = new Thickness(14, 9, 14, 9),
@@ -111,6 +112,7 @@ partial class Studio : Window
     ScrollViewer scroll;
     TextBlock status;
     public List<Art> previews = new List<Art>();
+    string filter = "";
     string section = "Studio", category = "Visualizers";
     Layer edit;
     readonly System.Drawing.Icon logo =
@@ -138,9 +140,9 @@ partial class Studio : Window
         Background = Ui.Back;
         Foreground = Ui.White;
         FontFamily = new FontFamily("Segoe UI");
-        var layout = new DockPanel { Background = Ui.Back };
+        layout = new DockPanel { Background = Ui.Back };
         Content = layout;
-        var rail = new DockPanel { Width = 188, Background = Ui.Panel };
+        rail = new DockPanel { Width = 197, Background = Ui.Panel };
         DockPanel.SetDock(rail, Dock.Left);
         layout.Children.Add(rail);
         status = Ui.Label("Standby", 12, Ui.Dim);
@@ -152,7 +154,7 @@ partial class Studio : Window
         body = new StackPanel { Margin = new Thickness(26, 22, 24, 32) };
         scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                                     HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        Trim.Scroll(scroll);
+        PaintStudio();
         layout.Children.Add(scroll);
         save.Interval = TimeSpan.FromMilliseconds(420);
         save.Tick += (a, b) =>
@@ -175,6 +177,7 @@ partial class Studio : Window
             if (!IsVisible && !end)
             {
                 body.Children.Clear();
+                heroWave = null;
                 previews.Clear();
             }
             else if (IsLoaded && IsVisible)
@@ -231,7 +234,7 @@ partial class Studio : Window
     void ActivateScene()
     {
         edit = null;
-        Ui.Accent = Art.Accent(S);
+        PaintStudio();
         Music.LoadLyrics(S);
         Music.Forecast(S.Weather);
         Apply();
@@ -246,6 +249,7 @@ partial class Studio : Window
     }
     void Page()
     {
+        heroWave = null;
         previews.Clear();
         body.Children.Clear();
         nav.Children.Clear();
@@ -258,41 +262,49 @@ partial class Studio : Window
         var brand = Ui.Flow(icon, mark);
         brand.Margin = new Thickness(6, 0, 0, 30);
         nav.Children.Add(brand);
-        foreach (var item in new[] { "Studio", "Dynamic Island", "Profiles", "Settings" })
+        foreach (var item in new[] { "Studio", "Dynamic Island", "Themes", "Profiles", "Settings" })
         {
             var button = Ui.Btn(item, () => Navigate(item), section == item);
             var iconName =
-                new[] { "Studio", "Dynamic Island", "Profiles", "Settings" }.ToList().IndexOf(item);
-            var symbol = Ui.Label(new[] { "\uECA5", "\uE7F4", "\uE77B", "\uE713" }[iconName], 16,
-                                  section == item ? Ui.Back : Ui.Dim);
+                new[] { "Studio", "Dynamic Island", "Themes", "Profiles", "Settings" }.ToList().IndexOf(item);
+            var symbol = Ui.Label(new[] { "\uECA5", "\uE7F4", "\uE790", "\uE77B", "\uE713" }[iconName], 16,
+                                  section == item ? Ui.Accent : Ui.Dim);
             symbol.FontFamily = new FontFamily("Segoe MDL2 Assets");
             symbol.Width = 29;
             var original = (TextBlock)button.Content;
             button.Content = null;
             var entry = Ui.Flow(symbol, original);
-            entry.Width = 129;
+            entry.Width = 137;
             button.Content = entry;
             System.Windows.Automation.AutomationProperties.SetName(button, item);
-            if (section != item)
-                button.Background = Brushes.Transparent;
+            original.Foreground = section == item ? Ui.Accent : Ui.Dim;
+            button.Background =
+                section == item ? Skin.Mix(Ui.Current.Side, Ui.Accent, .13) : Brushes.Transparent;
             button.Height = 42;
             button.Margin = new Thickness(0, 3, 7, 3);
             nav.Children.Add(button);
         }
-        var profile = Ui.Label("PROFILE", 11, Ui.Dim, true);
-        profile.Margin = new Thickness(10, 35, 0, 7);
-        nav.Children.Add(profile);
-        var name = Ui.Label(S.Label, 15, Ui.Accent, true);
-        name.Margin = new Thickness(10, 0, 0, 0);
-        nav.Children.Add(name);
-        var head = Ui.Label(edit == null ? section : edit.Name, 29, Ui.White, true);
-        body.Children.Add(Ui.Row(
-            head, edit != null ? Ui.Btn("Back to studio", () => Navigate("Studio"))
-                               : Ui.Btn(S.Layers.Count(l => l.On) + " on desktop", () =>
-                                                                                     {
-                                                                                         category = "Active";
-                                                                                         Navigate("Studio");
-                                                                                     })));
+        var shortcut = Ui.Btn("", () => Navigate("Profiles"));
+        shortcut.Margin = new Thickness(0, 28, 8, 0);
+        var profile = new StackPanel { Width = 140 };
+        profile.Children.Add(Ui.Label("CURRENT PROFILE", 10, Ui.Dim, true));
+        var name = Ui.Label(S.Label, 14, Ui.White, true);
+        name.Margin = new Thickness(0, 4, 0, 2);
+        profile.Children.Add(name);
+        shortcut.Content = profile;
+        shortcut.Background = Ui.Panel;
+        shortcut.ToolTip = "Switch profile";
+        nav.Children.Add(shortcut);
+        var head = Ui.Label(edit == null ? section : edit.Name, 28, Ui.White, true);
+        UIElement action;
+        if (edit != null)
+            action = Ui.Btn("Back to studio", () => Navigate("Studio"));
+        else if (section == "Themes")
+            action =
+                Ui.Label(Ui.Current.Name + "  ·  " + (Ui.Current.Light ? "Light" : "Dark"), 13, Ui.Dim, true);
+        else
+            action = ThemeLink();
+        body.Children.Add(Ui.Row(head, action));
         if (edit != null)
         {
             Editor();
@@ -302,6 +314,8 @@ partial class Studio : Window
             Gallery();
         else if (section == "Profiles")
             Profiles();
+        else if (section == "Themes")
+            Themes();
         else if (section == "Settings")
             Settings();
         else
@@ -322,39 +336,64 @@ partial class Studio : Window
     }
     void Gallery()
     {
-        var featured = S.Get("Aurora");
-        var preview = new Art(S, featured, Sound, Music, true) { Height = 142 };
-        previews.Add(preview);
-        var hero = new Grid();
-        hero.Children.Add(preview);
-        var caption = Ui.Label("  AURORA    /    SAMPLE WHEN IDLE", 10, Ui.Accent, true);
-        caption.VerticalAlignment = VerticalAlignment.Top;
-        hero.Children.Add(caption);
-        var pane =
-            Ui.Box(hero, new LinearGradientBrush(Color.FromRgb(21, 46, 53), Color.FromRgb(25, 29, 46), 15));
-        pane.Margin = new Thickness(0, 12, 6, 16);
-        body.Children.Add(pane);
+        body.Children.Add(Showcase());
         var tabs = Ui.Flow();
         foreach (var group in new[] { "Visualizers", "Widgets", "Active" })
-            tabs.Children.Add(Ui.Btn(group,
-                                     () =>
-                                     {
-                                         category = group;
-                                         Page();
-                                     },
-                                     category == group));
-        var search = Ui.Field("");
+        {
+            var selected = category == group;
+            var tab = Ui.Btn(group + (group == "Active" ? "  " + S.Layers.Count(x => x.On) : ""),
+                             () =>
+                             {
+                                 category = group;
+                                 Page();
+                             });
+            tab.Background = selected ? Skin.Mix(Ui.Back, Ui.Accent, .14) : Brushes.Transparent;
+            ((TextBlock)tab.Content).Foreground = selected ? Ui.Accent : Ui.Dim;
+            tab.Padding = new Thickness(12, 8, 12, 8);
+            tabs.Children.Add(tab);
+        }
+        var search = Ui.Field(filter);
+        search.KeyDown += (o, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                search.Clear();
+                e.Handled = true;
+            }
+        };
         search.ToolTip = "Filter by name";
-        search.Width = 160;
-        body.Children.Add(Ui.Row(tabs, Ui.Flow(Ui.Label("Find   ", 13, Ui.Dim), search)));
-        Hint("Select a card to customize it. Use its switch to show it on your desktop.");
-        var cards = new UniformGrid { Columns = 3 };
+        search.Background = Brushes.Transparent;
+        search.Padding = new Thickness(0);
+        search.Width = 132;
+        search.MinWidth = 110;
+        search.Margin = new Thickness(0);
+        var lens = Ui.Label("\uE721", 14, Ui.Dim);
+        lens.FontFamily = new FontFamily("Segoe MDL2 Assets");
+        lens.Margin = new Thickness(0, 0, 9, 0);
+        var holder = new Grid();
+        holder.Children.Add(search);
+        var hint = Ui.Label("Search", 13, Ui.Dim);
+        hint.IsHitTestVisible = false;
+        holder.Children.Add(hint);
+        var input = Ui.Box(Ui.Flow(lens, holder), Ui.Panel, 10, 10);
+        input.BorderThickness = new Thickness(1);
+        input.BorderBrush = Ui.Current.Rule;
+        input.MouseLeftButtonDown += (o, e) => search.Focus();
+        search.IsKeyboardFocusedChanged += (o, e) => input.BorderBrush =
+            search.IsKeyboardFocused ? Ui.Accent : Ui.Current.Rule;
+        System.Windows.Automation.AutomationProperties.SetName(search, "Search by name");
+        var header = Ui.Row(tabs, input);
+        header.Margin = new Thickness(0, 0, 0, 14);
+        body.Children.Add(header);
+        var cards = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
         body.Children.Add(cards);
         cards.SizeChanged += (o, e) => cards.Columns = Math.Max(2, (int)(cards.ActualWidth / 228));
         Action fill = () =>
         {
             cards.Children.Clear();
-            previews.RemoveAll(a => a != preview);
+            previews.Clear();
+            filter = search.Text;
+            hint.Visibility = filter.Length == 0 ? Visibility.Visible : Visibility.Hidden;
             var ids = category == "Visualizers" ? Art.Modes
                       : category == "Widgets"   ? Art.Info
                                                 : S.Layers.Where(x => x.On).Select(x => x.Name).ToArray();
@@ -365,6 +404,8 @@ partial class Studio : Window
                 var art = new Art(S, l, Sound, Music, true) { Height = 115 };
                 previews.Add(art);
                 var stack = new StackPanel();
+                art.Margin = new Thickness(8, 0, 8, 0);
+                art.Height = 114;
                 stack.Children.Add(art);
                 var button = Trim.Switch(id, l.On,
                                          () =>
@@ -374,10 +415,28 @@ partial class Studio : Window
                                              Page();
                                          });
                 var row = Ui.Row(Ui.Label(id, 14, Ui.White, true), button);
-                row.Margin = new Thickness(9, 0, 0, 1);
-                stack.Children.Add(row);
-                var tile = Ui.Box(stack, Ui.Panel, 7);
-                tile.Margin = new Thickness(0, 0, 10, 10);
+                row.Margin = new Thickness(14, 9, 11, 9);
+                stack.Children.Add(new Border { Child = row, Background = Ui.Panel,
+                                                CornerRadius = new CornerRadius(0, 0, 14, 14),
+                                                BorderBrush = Ui.Current.Rule,
+                                                BorderThickness = new Thickness(0, 1, 0, 0) });
+                var tile = Ui.Box(stack, Ui.Current.Preview, 0, 15);
+                var outline = l.On ? Skin.Mix(Ui.Current.Rule, Ui.Accent, .62) : Ui.Current.Rule;
+                tile.BorderThickness = new Thickness(1);
+                tile.BorderBrush = outline;
+                tile.Focusable = true;
+                System.Windows.Automation.AutomationProperties.SetName(tile, "Customize " + id);
+                tile.KeyDown += (o, e) =>
+                {
+                    if (e.Key == Key.Enter && tile.IsKeyboardFocused)
+                    {
+                        edit = l;
+                        Page();
+                        scroll.ScrollToTop();
+                        e.Handled = true;
+                    }
+                };
+                tile.Margin = new Thickness(6, 0, 6, 12);
                 tile.Cursor = Cursors.Hand;
                 tile.MouseLeftButtonUp += (o, e) =>
                 {
@@ -388,13 +447,14 @@ partial class Studio : Window
                         scroll.ScrollToTop();
                     }
                 };
-                tile.MouseEnter += (o, e) => tile.Background = Ui.Tile;
-                tile.MouseLeave += (o, e) => tile.Background = Ui.Panel;
+                tile.MouseEnter += (o, e) => tile.BorderBrush = Ui.Accent;
+                tile.MouseLeave += (o, e) => tile.BorderBrush = outline;
                 cards.Children.Add(tile);
             }
             if (cards.Children.Count == 0)
                 cards.Children.Add(
-                    Ui.Label(category == "Active" ? "Add a widget to start." : "No matches", 14, Ui.Dim));
+                    Ui.Label(category == "Active" && filter == "" ? "Add a widget to start." : "No matches",
+                             14, Ui.Dim));
         };
         search.TextChanged += (o, e) => fill();
         fill();
@@ -434,8 +494,8 @@ partial class Studio : Window
                                  });
         var row = Ui.Row(Ui.Label(title), toggle);
         row.Margin = new Thickness(2, 5, 4, 5);
-        body.Children.Add(
-            new Border { Child = row, BorderBrush = Ui.Tile, BorderThickness = new Thickness(0, 0, 0, 1) });
+        body.Children.Add(new Border { Child = row, BorderBrush = Ui.Current.Rule,
+                                       BorderThickness = new Thickness(0, 0, 0, 1) });
     }
     void Pick(string label, string[] list, int current, Action<int> act)
     {
@@ -534,13 +594,35 @@ partial class Studio : Window
         Hint("Each profile saves its own desktop layout, theme, island and lyric settings.");
         foreach (var scene in Lib.Scenes.ToArray())
         {
-            body.Children.Add(Ui.Row(Ui.Label(scene.Label), Ui.Btn(scene == S ? "Current" : "Load",
-                                                                   () =>
-                                                                   {
-                                                                       Lib.Index = Lib.Scenes.IndexOf(scene);
-                                                                       ActivateScene();
-                                                                   },
-                                                                   scene == S)));
+            var palette = Skin.Find(scene.Theme);
+            var ribbon = new Silk(palette.Spectrum, null) { Width = 108, Height = 52, Phase = .7 };
+            var art = Ui.Box(ribbon, palette.Wash, 0, 10);
+            art.Margin = new Thickness(0, 0, 15, 0);
+            var details = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            details.Children.Add(Ui.Label(scene.Label, 16, Ui.White, true));
+            var caption = Ui.Label(palette.Name + "   ·   " + scene.Layers.Count(x => x.On) + " on desktop",
+                                   13, Ui.Dim);
+            caption.Margin = new Thickness(0, 4, 0, 0);
+            details.Children.Add(caption);
+            var content = new DockPanel();
+            content.Children.Add(art);
+            content.Children.Add(details);
+            var choose = Ui.Btn(scene == S ? "Active" : "Load profile",
+                                () =>
+                                {
+                                    if (scene == S)
+                                        return;
+                                    Lib.Index = Lib.Scenes.IndexOf(scene);
+                                    ActivateScene();
+                                },
+                                scene == S);
+            choose.VerticalAlignment = VerticalAlignment.Center;
+            choose.IsEnabled = scene != S;
+            var card = Ui.Box(Ui.Row(content, choose), Ui.Panel, 12, 15);
+            card.BorderThickness = new Thickness(1);
+            card.BorderBrush = scene == S ? Ui.Accent : Ui.Current.Rule;
+            card.Margin = new Thickness(0, 2, 0, 10);
+            body.Children.Add(card);
         }
         Heading("Save a copy");
         Field("Profile name", "",
@@ -555,12 +637,8 @@ partial class Studio : Window
     }
     void Settings()
     {
-        Pick("Studio accent and visualizer palette", Art.Themes, Array.IndexOf(Art.Themes, S.Theme),
-             i =>
-             {
-                 S.Theme = Art.Themes[i];
-                 Ui.Accent = Art.Accent(S);
-             });
+
+        Heading("Desktop");
         Toggle("Fill wallpaper with the visualizer", S.Wallpaper, b => S.Wallpaper = b);
         Hint("Fills the selected desktop behind its icons while a visualizer is active. Your Windows " +
              "wallpaper file stays unchanged.");

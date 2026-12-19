@@ -13,6 +13,14 @@ partial class Island
     TextBlock timerText;
     static Brush Paint(Scene scene)
     {
+        var theme = Skin.Find(scene.Theme);
+        if (scene.MatchIsland)
+            return Skin.Blend(Skin.Mix(theme.Card, theme.Key, theme.Light ? .12 : .09), theme.Base, 58);
+        if (theme.Light)
+        {
+            var tones = new[] { "#BDC6D0", "#8CC6F3", "#D9A4E1" };
+            return Skin.Blend(Skin.Mix(theme.Card, Art.Ink(tones[scene.IslandColor]), .48), theme.Card, 65);
+        }
         var start = new[] { "#1C292A", "#193049", "#36243E" }[scene.IslandColor];
         var end = new[] { "#0D1013", "#091420", "#17111C" }[scene.IslandColor];
         return new LinearGradientBrush(((SolidColorBrush)Art.Ink(start)).Color,
@@ -58,13 +66,13 @@ partial class Island
             foreach (var label in pages)
             {
                 bool active = page == label;
-                var mark =
-                    Trim.Icon(label == "Sky"    ? "Weather"
-                              : label == "Date" ? "Calendar"
-                              : label == "Play" ? "Now playing"
-                                                : label,
-                              "M 0 5 A 5 5 0 1 0 10 5 A 5 5 0 1 0 0 5 Z", () => Show(label), 20,
-                              Brushes.Transparent, active ? Ui.Accent : Art.Ink("#65717C"), active ? 7 : 5);
+                var mark = Trim.Icon(label == "Sky"    ? "Weather"
+                                     : label == "Date" ? "Calendar"
+                                     : label == "Play" ? "Now playing"
+                                                       : label,
+                                     "M 0 5 A 5 5 0 1 0 10 5 A 5 5 0 1 0 0 5 Z", () => Show(label), 20,
+                                     Brushes.Transparent,
+                                     active ? Ui.Accent : Skin.Mix(Ui.Panel, Ui.Dim, .62), active ? 7 : 5);
                 mark.Margin = new Thickness(3, 0, 3, 0);
                 dots.Children.Add(mark);
             }
@@ -110,10 +118,11 @@ partial class Island
             large.Children.Add(timeline);
         }
         var prev = Trim.Icon("Previous track", "M1 2H4V18H1Z M18 2L5 10L18 18Z", () => f.Control(-1), 36,
-                             Art.Ink("#22FFFFFF"), Ui.White, 15);
+                             Skin.Mix(Ui.Panel, Ui.White, .10), Ui.White, 15);
         var next = Trim.Icon("Next track", "M15 2H18V18H15Z M1 2L14 10L1 18Z", () => f.Control(1), 36,
-                             Art.Ink("#22FFFFFF"), Ui.White, 15);
-        play = Trim.Icon("Play", "M3 1 L18 10 L3 19 Z", () => f.Control(0), 48, Ui.Accent, Ui.Back, 19);
+                             Skin.Mix(Ui.Panel, Ui.White, .10), Ui.White, 15);
+        play =
+            Trim.Icon("Play", "M3 1 L18 10 L3 19 Z", () => f.Control(0), 48, Ui.Accent, Ui.Current.OnKey, 19);
         play.Margin = new Thickness(19, 0, 19, 0);
         var buttons = Ui.Flow(prev, play, next);
         buttons.HorizontalAlignment = HorizontalAlignment.Center;
@@ -176,7 +185,7 @@ partial class Island
         large.Children.Add(Ui.Row(aux, Ui.Flow(add, undo)));
         waterBar = Ui.Box(null, Ui.Accent, 0, 3);
         waterBar.HorizontalAlignment = HorizontalAlignment.Left;
-        var gauge = Ui.Box(waterBar, Art.Ink("#394751"), 0, 3);
+        var gauge = Ui.Box(waterBar, Ui.Current.Rule, 0, 3);
         gauge.Height = 5;
         gauge.Margin = new Thickness(0, 2, 0, 10);
         large.Children.Add(gauge);

@@ -12,9 +12,7 @@ partial class Studio
 {
     void IslandSettings()
     {
-        var demo =
-            Ui.Box(Island.CompactSample(S, Music),
-                   new LinearGradientBrush(Color.FromRgb(25, 47, 54), Color.FromRgb(31, 32, 51), 13), 24, 16);
+        var demo = Ui.Box(Island.CompactSample(S, Music), Ui.Current.Wash, 24, 16);
         demo.Margin = new Thickness(0, 12, 0, 10);
         body.Children.Add(demo);
         Hint("Click to pin. Scroll or choose a dot to change pages. Use the arrow to collapse.");
@@ -38,7 +36,9 @@ partial class Studio
             Range("Hide after", S.Delay, 1, 20, v => S.Delay = v, " s");
         Range("Top margin", S.Margin, 0, 90, v => S.Margin = v, " px");
         Range("Scale", S.Scale, 75, 135, v => S.Scale = v);
-        Pick("Appearance", new[] { "Graphite", "Ocean", "Plum" }, S.IslandColor, v => S.IslandColor = v);
+        Toggle("Match studio colors", S.MatchIsland, value => S.MatchIsland = value);
+        if (!S.MatchIsland)
+            Pick("Appearance", new[] { "Graphite", "Ocean", "Plum" }, S.IslandColor, v => S.IslandColor = v);
         Pick("Opening animation", new[] { "Glide", "Quick", "Instant" }, S.Motion, v => S.Motion = v);
         Pick("Closing animation", new[] { "Match opening", "Glide", "Quick", "Instant" }, S.CloseMotion + 1,
              v => S.CloseMotion = v - 1);
