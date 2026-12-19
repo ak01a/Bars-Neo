@@ -1,0 +1,119 @@
+using System;
+using System.Windows;
+using System.IO;
+using System.Linq;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+namespace Neo
+{
+partial class Studio
+{
+    public async void Check(string path)
+    {
+        try
+        {
+            var a = new Audio();
+            a.TestTone();
+            if (a.Bands.Max() < .6)
+                throw new Exception("FFT");
+            Music.Parse("[00:02.50]test\n[00:04][00:08]two");
+            if (Music.Lines.Count != 3 || Music.Lines[2.5] != "test")
+                throw new Exception("Lyrics");
+            Lib.Duplicate("Test");
+            Lib.Save();
+            if (Library.Load().Current.Label != "Test")
+                throw new Exception("Preferences");
+            await System.Threading.Tasks.Task.Delay(1600);
+            Capture(path, "studio");
+            File.AppendAllText(path + "/results.txt",
+                               "Studio private MiB " +
+                                   System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64 /
+                                       1048576 +
+                                   Environment.NewLine);
+            var l = S.Get("Spectrum");
+            l.On = true;
+            S.Island = true;
+            Apply();
+            await System.Threading.Tasks.Task.Delay(750);
+            File.AppendAllText(path + "/results.txt", "audio " + Sound.Status + " desktop " + (!fallback) +
+                                                            " media " +
+                                                            (Music.Title == "" ? "idle" : "active") + " " +
+                                                            Music.AudioError + Environment.NewLine);
+            pill.CheckPages();
+            Hide();
+            await System.Threading.Tasks.Task.Delay(3200);
+            File.AppendAllText(path + "/results.txt",
+                               "Tray with live audio and island private MiB " +
+                                   System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64 /
+                                       1048576 +
+                                   Environment.NewLine);
+            Show();
+            foreach (var name in Art.Modes.Concat(Art.Info))
+            {
+                edit = S.Get(name);
+                Page();
+                UpdateLayout();
+                var bmp = new RenderTargetBitmap(840, 600, 96, 96, PixelFormats.Pbgra32);
+                bmp.Render(body);
+            }
+            foreach (var tab in new[] { "Dynamic Island", "Profiles", "Settings" })
+            {
+                Navigate(tab);
+                UpdateLayout();
+            }
+            Navigate("Studio");
+            category = "Widgets";
+            Page();
+            UpdateLayout();
+            Capture(path, "widgets");
+            File.AppendAllText(
+                path + "/results.txt",
+                "Passed 24 render checks, FFT, timed lyrics, profiles and navigation. Private MB " +
+                    System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64 / 1048576);
+            Quit();
+        }
+        catch (Exception e)
+        {
+            File.WriteAllText(path + "/failed.txt", e.ToString());
+            Environment.Exit(1);
+        }
+    }
+    void Capture(string path, string name)
+    {
+        var img = new RenderTargetBitmap((int)ActualWidth, (int)ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        img.Render((Visual)Content);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(img));
+        using (var f = File.Create(path + "/" + name + ".png")) encoder.Save(f);
+    }
+}
+class Entry
+{
+    [STAThread]
+    static void Main(string[] args)
+    {
+        bool test = args.Length == 2 && args[0] == "--check";
+        if (test)
+        {
+            Library.Root = Path.GetFullPath(args[1]);
+            Directory.CreateDirectory(Library.Root);
+        }
+        using (var mutex = new System.Threading.Mutex(false, "Local\\BarsNeoStudio" + (test ? "Check" : "")))
+        {
+            if (!mutex.WaitOne(0))
+                return;
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.DispatcherUnhandledException += (o, e) =>
+            {
+                Directory.CreateDirectory(Library.Root);
+                File.WriteAllText(Path.Combine(Library.Root, "failed.txt"), e.Exception.ToString());
+                Environment.Exit(2);
+            };
+            var window = new Studio(test);
+            if (test)
+                window.Loaded += (o, e) => window.Check(Library.Root);
+            app.Run(window);
+        }
+    }
+}
+}

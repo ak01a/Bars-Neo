@@ -1,0 +1,10 @@
+build/
+*.user
+*.log
+*.exe
+*.pdb
+.env*
+*.key
+*.pfx
+*.lrc
+*.xml
